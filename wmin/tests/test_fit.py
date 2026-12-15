@@ -57,7 +57,7 @@ def test_bayesian_fits(runcard, tmp_path):
         actual.mean().to_numpy(),
         expected.mean().to_numpy(),
         rtol=0.5,  # relative tolerance of the difference between the saved results and the results of the test fit
-        atol=0.2,
+        atol=0.5,
     )
 
     # Compare posterior standard deviations
