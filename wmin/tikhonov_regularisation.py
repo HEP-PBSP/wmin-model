@@ -5,49 +5,49 @@ This module is an example implementation of the Tikhonov regularisation as an ex
 
 """
 
-import pathlib
 import numpy as np
 import jax.numpy as jnp
 
-from colibri.pdf_model import PDFModel
 
 def _second_order_roughening_matrix(FIT_XGRID):
-            """
-            Builds the block-diagonal (per flavour) second-order roughening matrix
-            L_grid acting on a flattened (n_fl, len(FIT_XGRID)) PDF grid.
+    """
+    Builds the block-diagonal (per flavour) second-order roughening matrix
+    L_grid acting on a flattened (n_fl, len(FIT_XGRID)) PDF grid.
 
-            Parameters
-            ----------
-            FIT_XGRID : array-like
-                The (possibly non-uniform) x-grid, length Nx.
+    Parameters
+    ----------
+    FIT_XGRID : array-like
+        The (possibly non-uniform) x-grid, length Nx.
 
-            Returns
-            -------
-            np.ndarray of shape (Nx - 2, Nx)
-            """
-            x = np.asarray(FIT_XGRID, dtype=float)
-            n_x = len(x)
+    Returns
+    -------
+    np.ndarray of shape (Nx - 2, Nx)
+    """
+    x = np.asarray(FIT_XGRID, dtype=float)
+    n_x = len(x)
 
-            if n_x < 3:
-                raise ValueError("FIT_XGRID must have at least 3 points for a second-order penalty.")
+    if n_x < 3:
+        raise ValueError(
+            "FIT_XGRID must have at least 3 points for a second-order penalty."
+        )
 
-            L2 = np.zeros((n_x - 2, n_x))
-            for i in range(1, n_x - 1):
-                h_minus = x[i] - x[i - 1]
-                h_plus = x[i + 1] - x[i]
-                L2[i - 1, i - 1] = 2.0 / (h_minus * (h_minus + h_plus))
-                L2[i - 1, i] = -2.0 / (h_minus * h_plus)
-                L2[i - 1, i + 1] = 2.0 / (h_plus * (h_minus + h_plus))
+    L2 = np.zeros((n_x - 2, n_x))
+    for i in range(1, n_x - 1):
+        h_minus = x[i] - x[i - 1]
+        h_plus = x[i + 1] - x[i]
+        L2[i - 1, i - 1] = 2.0 / (h_minus * (h_minus + h_plus))
+        L2[i - 1, i] = -2.0 / (h_minus * h_plus)
+        L2[i - 1, i + 1] = 2.0 / (h_plus * (h_minus + h_plus))
 
-            return L2
+    return L2
+
 
 class tikhonov_regularisation:
     def __init__(self, l2_lambda, FIT_XGRID):
         self.l2_lambda = l2_lambda
-        self.L2 = jnp.asarray(_second_order_roughening_matrix(FIT_XGRID)) # (Nx-2, Nx)
+        self.L2 = jnp.asarray(_second_order_roughening_matrix(FIT_XGRID))  # (Nx-2, Nx)
 
-
-    def compute_likelihood(self, pdf, predictions=None):
+    def compute_loglikelihood(self, pdf, predictions=None):
         """
         Parameters
         ----------
@@ -60,4 +60,4 @@ class tikhonov_regularisation:
             Array of shape (Nfl,)
         """
         rough = pdf @ self.L2.T  # (Nfl, Nx-2)
-        return self.l2_lambda**2 * jnp.sum(rough**2, axis=(-2, -1))
+        return -0.5 * self.l2_lambda**2 * jnp.sum(rough**2, axis=(-2, -1))
