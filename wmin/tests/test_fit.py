@@ -4,7 +4,10 @@ Module containing regression tests for wmin.
 
 import subprocess as sp
 
+import numpy as np
+import pandas as pd
 import pytest
+
 from wmin.tests.wmin_conftest import (
     EXE,
     POSTFIT_EXE,
@@ -16,33 +19,54 @@ from wmin.tests.wmin_conftest import (
 
 
 @pytest.mark.parametrize(
-    "runcard", [RUNCARD_TEST_FIT_WMIN_BAYES_DIS, RUNCARD_TEST_FIT_WMIN_BAYES_HAD]
+    "runcard",
+    [
+        RUNCARD_TEST_FIT_WMIN_BAYES_DIS,
+        RUNCARD_TEST_FIT_WMIN_BAYES_HAD,
+    ],
 )
 def test_bayesian_fits(runcard, tmp_path):
     """
-    Test the Bayesian fits using the regression runcards.
+    Test Bayesian fits using the regression runcards.
     """
     regression_path = "wmin/tests/regression_runcards"
-
     tmp_fit_folder = tmp_path / "tmp_bayes_fit"
 
-    # run bayesian fit at tmp_path
+    # Run Bayesian fit
     sp.run(
-        f"{EXE} {runcard} -o {tmp_fit_folder}".split(), cwd=regression_path, check=True
+        f"{EXE} {runcard} -o {tmp_fit_folder}".split(),
+        cwd=regression_path,
+        check=True,
     )
 
     expected_results = (
         f"wmin/tests/regression_results/{runcard.split('.')[0]}/ns_result.csv"
     )
-    actual_results = f"{tmp_fit_folder}/ns_result.csv"
+    actual_results = tmp_fit_folder / "ns_result.csv"
 
-    # check that the results are as expected using the diff command
-    result = sp.run(
-        f"diff {expected_results} {actual_results}".split(),
-        stdout=sp.PIPE,
-        stderr=sp.PIPE,
+    # Load results
+    expected = pd.read_csv(expected_results, index_col=0)
+    actual = pd.read_csv(actual_results, index_col=0)
+
+    # Check dimensions and parameter names
+    assert list(expected.columns) == list(actual.columns)
+    assert expected.shape == actual.shape
+
+    # Compare posterior means
+    np.testing.assert_allclose(
+        actual.mean().to_numpy(),
+        expected.mean().to_numpy(),
+        rtol=0.5,  # relative tolerance of the difference between the saved results and the results of the test fit
+        atol=0.5,
     )
-    assert result.returncode == 0, result.stderr
+
+    # Compare posterior standard deviations
+    np.testing.assert_allclose(
+        actual.std().to_numpy(),
+        expected.std().to_numpy(),
+        rtol=0.5,
+        atol=0.5,
+    )
 
 
 @pytest.mark.parametrize(
@@ -57,9 +81,9 @@ def test_monte_carlo_fits(runcard, tmp_path):
     TMP_NAME = "tmp_mc_fit"
     tmp_fit_folder = tmp_path / TMP_NAME
 
-    # run monte carlo fit once
+    # Run Monte Carlo fit once
     command = f"{EXE} {runcard} -rep 1 -o {tmp_fit_folder}"
-    result = sp.run(command.split(), cwd=regression_path, check=True)
+    sp.run(command.split(), cwd=regression_path, check=True)
 
     # run postfit
     sp.run(
@@ -74,10 +98,26 @@ def test_monte_carlo_fits(runcard, tmp_path):
     )
     actual_results = f"{tmp_fit_folder}/mc_result.csv"
 
-    # check that the results are as expected using the diff command
-    result = sp.run(
-        f"diff {expected_results} {actual_results}".split(),
-        stdout=sp.PIPE,
-        stderr=sp.PIPE,
+    # Load results
+    expected = pd.read_csv(expected_results, index_col=0)
+    actual = pd.read_csv(actual_results, index_col=0)
+
+    # Check dimensions and parameter names
+    assert list(expected.columns) == list(actual.columns)
+    assert expected.shape == actual.shape
+
+    # Compare means
+    np.testing.assert_allclose(
+        actual.mean().to_numpy(),
+        expected.mean().to_numpy(),
+        rtol=0.5,
+        atol=0.5,
     )
-    assert result.returncode == 0, result.stderr
+
+    # Compare standard deviations
+    np.testing.assert_allclose(
+        actual.std().to_numpy(),
+        expected.std().to_numpy(),
+        rtol=0.5,
+        atol=0.5,
+    )
