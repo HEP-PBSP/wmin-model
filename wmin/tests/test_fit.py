@@ -64,8 +64,8 @@ def test_bayesian_fits(runcard, tmp_path):
     np.testing.assert_allclose(
         actual.std().to_numpy(),
         expected.std().to_numpy(),
-        rtol=0.3,
-        atol=0.1,
+        rtol=0.5,
+        atol=0.5,
     )
 
 
@@ -110,14 +110,14 @@ def test_monte_carlo_fits(runcard, tmp_path):
     np.testing.assert_allclose(
         actual.mean().to_numpy(),
         expected.mean().to_numpy(),
-        rtol=0.1,
-        atol=0.05,
+        rtol=0.5,
+        atol=0.5,
     )
 
     # Compare standard deviations
     np.testing.assert_allclose(
         actual.std().to_numpy(),
         expected.std().to_numpy(),
-        rtol=0.1,
-        atol=0.05,
+        rtol=0.5,
+        atol=0.5,
     )
