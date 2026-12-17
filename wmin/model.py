@@ -1,5 +1,5 @@
 """
-wmin.wmin_model.py
+wmin.model.py
 
 Module containing functions defining the weight minimisation parameterisation.
 
